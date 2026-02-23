@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WinSpy Africa — IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #070710;
+  --surface: #0e0e1a;
+  --surface2: #14141f;
+  --surface3: #1c1c2e;
+  --border: #252538;
+  --orange: #ff6b2b;
+  --orange-glow: rgba(255,107,43,0.15);
+  --gold: #ffd166;
+  --gold-glow: rgba(255,209,102,0.12);
+  --green: #06d6a0;
+  --blue: #4cc9f0;
+  --text: #e2e2f0;
+  --muted: #6868a0;
+  --radius: 14px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* BG EFFECTS */
+.bg-orb {
+  position: fixed; border-radius: 50%; pointer-events: none; z-index: 0;
+  filter: blur(80px); opacity: 0.5;
+}
+.bg-orb-1 { width:500px; height:500px; background:radial-gradient(circle,rgba(255,107,43,0.08),transparent 70%); top:-100px; left:-100px; }
+.bg-orb-2 { width:400px; height:400px; background:radial-gradient(circle,rgba(76,201,240,0.06),transparent 70%); bottom:0; right:0; }
+
+/* TOP BAR */
+.topbar {
+  position: sticky; top:0; z-index:200;
+  background: rgba(7,7,16,0.92);
+  backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--border);
+  height: 62px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px;
+}
+.logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 22px; font-weight: 800;
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-mark {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--orange), var(--gold));
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+  box-shadow: 0 0 20px rgba(255,107,43,0.35);
+}
+.logo-text span { color: var(--orange); }
+.topbar-mid {
+  display: flex; align-items: center; gap: 8px;
+}
+.top-badge {
+  padding: 4px 12px; border-radius: 20px;
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.5px;
+  border: 1px solid;
+}
+.badge-ai { background: rgba(76,201,240,0.1); color: var(--blue); border-color: rgba(76,201,240,0.25); }
+.badge-live { background: rgba(6,214,160,0.1); color: var(--green); border-color: rgba(6,214,160,0.25); }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.notif-btn {
+  position: relative;
+  background: var(--surface3); border: 1px solid var(--border);
+  border-radius: 9px; width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 15px;
+  transition: all 0.2s;
+}
+.notif-btn:hover { border-color: var(--orange); }
+.notif-dot {
+  position: absolute; top: 6px; right: 6px;
+  width: 7px; height: 7px;
+  background: var(--orange); border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+/* LAYOUT */
+.layout { display: flex; position: relative; z-index: 1; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 290px; min-width: 290px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  height: calc(100vh - 62px);
+  position: sticky; top: 62px;
+  overflow-y: auto; padding: 20px 16px;
+}
+.section-label {
+  font-size: 9px; font-weight: 700;
+  color: var(--muted); letter-spacing: 2px;
+  text-transform: uppercase; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+.section-label::after {
+  content: ''; flex: 1; height: 1px;
+  background: var(--border);
+}
+.sidebar-block { margin-bottom: 22px; }
+
+/* TOKEN */
+.token-card {
+  background: linear-gradient(135deg, rgba(255,107,43,0.08), rgba(255,209,102,0.05));
+  border: 1px solid rgba(255,107,43,0.2);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 20px;
+}
+.token-card label {
+  font-size: 10px; color: var(--orange);
+  font-weight: 700; letter-spacing: 1px;
+  text-transform: uppercase; display: block; margin-bottom: 8px;
+}
+.token-card input {
+  width: 100%; background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,107,43,0.2);
+  border-radius: 8px; color: var(--text);
+  padding: 9px 12px; font-size: 12px;
+  font-family: monospace; outline: none;
+  transition: border-color 0.2s;
+}
+.token-card input:focus { border-color: var(--orange); }
+.token-status {
+  margin-top: 8px; font-size: 11px;
+  display: flex; align-items: center; gap: 5px;
+}
+
+/* SEARCH */
+.search-box {
+  position: relative; margin-bottom: 14px;
+}
+.search-box input {
+  width: 100%; background: var(--surface2);
+  border: 1px solid var(--border); border-radius: 10px;
+  color: var(--text); padding: 10px 14px 10px 38px;
+  font-size: 13px; outline: none;
+  transition: border-color 0.2s;
+}
+.search-box input:focus { border-color: var(--orange); }
+.search-icon {
+  position: absolute; left: 12px; top: 50%;
+  transform: translateY(-50%); font-size: 14px; pointer-events: none;
+}
+
+/* COUNTRY CHIPS */
+.country-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.cc {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 7px 9px;
+  cursor: pointer; transition: all 0.15s;
+  font-size: 11px; font-weight: 500;
+  user-select: none;
+}
+.cc:hover { border-color: var(--orange); }
+.cc.on { background: rgba(255,107,43,0.12); border-color: rgba(255,107,43,0.4); color: var(--orange); }
+.cc input { display: none; }
+
+/* SELECTS */
+.fselect {
+  width: 100%; background: var(--surface2);
+  border: 1px solid var(--border); border-radius: 9px;
+  color: var(--text); padding: 9px 12px;
+  font-size: 13px; outline: none; cursor: pointer;
+  margin-bottom: 11px; font-family: 'Outfit', sans-serif;
+}
+.fselect:focus { border-color: var(--orange); }
+.flabel { font-size: 11px; color: var(--muted); margin-bottom: 5px; display: block; }
+
+/* BUTTONS */
+.btn-primary {
+  width: 100%; padding: 13px;
+  background: linear-gradient(135deg, var(--orange) 0%, #e05520 100%);
+  color: white; border: none; border-radius: 10px;
+  font-family: 'Syne', sans-serif; font-weight: 700;
+  font-size: 14px; cursor: pointer; letter-spacing: 0.5px;
+  transition: all 0.25s;
+  box-shadow: 0 4px 20px rgba(255,107,43,0.25);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(255,107,43,0.35); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-secondary {
+  width: 100%; padding: 10px;
+  background: var(--surface3); color: var(--muted);
+  border: 1px solid var(--border); border-radius: 10px;
+  font-size: 12px; cursor: pointer; margin-top: 8px;
+  transition: all 0.2s; font-family: 'Outfit', sans-serif;
+}
+.btn-secondary:hover { color: var(--text); border-color: var(--muted); }
+
+/* MAIN */
+.main { flex: 1; padding: 24px; overflow-y: auto; }
+
+/* STATS */
+.stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 26px; }
+.stat-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px 20px;
+  transition: border-color 0.2s;
+}
+.stat-box:hover { border-color: rgba(255,107,43,0.3); }
+.stat-num {
+  font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800;
+  background: linear-gradient(135deg, var(--orange), var(--gold));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.stat-lbl { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+
+/* AI NOTICE */
+.ai-notice {
+  background: linear-gradient(135deg, rgba(76,201,240,0.08), rgba(255,107,43,0.05));
+  border: 1px solid rgba(76,201,240,0.2);
+  border-radius: var(--radius); padding: 14px 18px;
+  margin-bottom: 20px;
+  display: flex; align-items: center; gap: 12px;
+}
+.ai-notice-icon { font-size: 22px; }
+.ai-notice-text { font-size: 12px; line-height: 1.5; }
+.ai-notice-text strong { color: var(--blue); }
+
+/* TABS */
+.tabs-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 20px;
+}
+.tabs { display: flex; gap: 3px; background: var(--surface); border-radius: 10px; padding: 3px; }
+.tab {
+  padding: 8px 18px; border-radius: 7px;
+  font-size: 12px; font-weight: 600;
+  cursor: pointer; border: none;
+  background: transparent; color: var(--muted);
+  transition: all 0.2s; font-family: 'Outfit', sans-serif;
+}
+.tab.active { background: var(--orange); color: white; }
+.result-info { font-size: 12px; color: var(--muted); }
+
+/* ERROR */
+.err-box {
+  display: none; background: rgba(255,80,80,0.08);
+  border: 1px solid rgba(255,80,80,0.25);
+  border-radius: 10px; padding: 12px 16px;
+  font-size: 13px; color: #ff7070; margin-bottom: 16px;
+}
+.err-box.show { display: block; }
+
+/* LOADING */
+.loading {
+  display: none; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 18px; padding: 80px 20px;
+}
+.loading.show { display: flex; }
+.spinner {
+  width: 44px; height: 44px;
+  border: 3px solid var(--border);
+  border-top-color: var(--orange);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+.loading-steps { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.loading-step {
+  font-size: 12px; color: var(--muted);
+  display: flex; align-items: center; gap: 6px;
+}
+.loading-step.active { color: var(--orange); }
+.loading-step.done { color: var(--green); }
+
+/* GRID */
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 18px;
+}
+
+/* CARD */
+.pcard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px; overflow: hidden;
+  transition: all 0.3s;
+  animation: fadeUp 0.4s ease both;
+  position: relative;
+}
+.pcard:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255,107,43,0.35);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+}
+.pcard.mega-win {
+  border-color: rgba(255,209,102,0.35);
+  background: linear-gradient(160deg, #15151f 0%, #1a1a14 100%);
+  box-shadow: 0 0 30px rgba(255,209,102,0.07);
+}
+.pcard.hot { border-color: rgba(255,107,43,0.3); }
+
+/* WIN BADGE */
+.win-badge {
+  position: absolute; top: 12px; left: 12px; z-index: 5;
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 9px; font-weight: 800; letter-spacing: 1px;
+}
+.win-badge.mega { background: linear-gradient(135deg,var(--gold),#ffaa00); color: #000; }
+.win-badge.hot { background: linear-gradient(135deg,var(--orange),#ff3300); color: #fff; }
+.win-badge.trending { background: linear-gradient(135deg,#a8edea,#6cc5d9); color: #000; }
+
+/* CARD VISUAL */
+.card-visual {
+  height: 170px; background: var(--surface2);
+  display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden;
+}
+.card-visual-bg {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 6px;
+  color: var(--muted);
+}
+.cv-icon { font-size: 36px; }
+.cv-label { font-size: 11px; }
+.card-fav {
+  position: absolute; top: 10px; right: 10px; z-index: 5;
+  background: rgba(0,0,0,0.55); border: none;
+  border-radius: 8px; width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 15px;
+  transition: all 0.2s; backdrop-filter: blur(8px);
+}
+.card-fav:hover { transform: scale(1.15); }
+.card-fav.on { background: rgba(255,107,43,0.3); }
+.btn-view {
+  position: absolute; bottom: 10px; right: 10px;
+  background: rgba(255,107,43,0.85); color: white;
+  border: none; border-radius: 7px;
+  padding: 5px 11px; font-size: 11px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s; backdrop-filter: blur(8px);
+}
+.btn-view:hover { background: var(--orange); }
+
+/* SCORE BAR */
+.score-bar-wrap {
+  padding: 10px 16px 0;
+  display: flex; align-items: center; gap: 10px;
+}
+.score-bar-bg {
+  flex: 1; height: 5px; background: var(--border);
+  border-radius: 3px; overflow: hidden;
+}
+.score-bar-fill {
+  height: 100%; border-radius: 3px;
+  background: linear-gradient(90deg, var(--orange), var(--gold));
+  transition: width 0.8s ease;
+}
+.score-num {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: 15px; min-width: 35px; text-align: right;
+}
+
+/* CARD BODY */
+.card-body { padding: 12px 16px 16px; }
+.card-page {
+  font-family: 'Syne', sans-serif; font-weight: 700;
+  font-size: 14px; margin-bottom: 5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.card-category {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--surface3); border: 1px solid var(--border);
+  border-radius: 20px; padding: 2px 9px;
+  font-size: 10px; color: var(--muted); margin-bottom: 10px;
+}
+
+/* AI ANALYSIS */
+.ai-analysis {
+  background: linear-gradient(135deg, rgba(76,201,240,0.06), rgba(255,107,43,0.04));
+  border: 1px solid rgba(76,201,240,0.15);
+  border-radius: 10px; padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.ai-analysis-header {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 9px; color: var(--blue); font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase; margin-bottom: 5px;
+}
+.ai-analysis-text { font-size: 11px; line-height: 1.5; color: #c0c0e0; }
+.ai-loading-text {
+  font-size: 11px; color: var(--muted);
+  display: flex; align-items: center; gap: 5px;
+}
+
+/* META TAGS */
+.meta-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+.mtag {
+  background: var(--surface3); border: 1px solid var(--border);
+  border-radius: 20px; padding: 3px 9px;
+  font-size: 10px; color: var(--muted);
+  display: flex; align-items: center; gap: 3px;
+}
+.mtag.green { background: rgba(6,214,160,0.08); border-color: rgba(6,214,160,0.25); color: var(--green); }
+.mtag.orange { background: rgba(255,107,43,0.1); border-color: rgba(255,107,43,0.25); color: var(--orange); }
+.mtag.gold { background: rgba(255,209,102,0.1); border-color: rgba(255,209,102,0.25); color: var(--gold); }
+
+/* CARD FOOTER */
+.card-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 10px; border-top: 1px solid var(--border);
+}
+.platform-row { display: flex; gap: 4px; }
+.plat-icon {
+  width: 26px; height: 26px; border-radius: 7px;
+  background: var(--surface3); display: flex;
+  align-items: center; justify-content: center; font-size: 13px;
+}
+.revenue-est { font-size: 11px; color: var(--muted); }
+.revenue-est strong { color: var(--gold); }
+
+/* NOTIFICATION */
+.notif-popup {
+  position: fixed; bottom: 24px; right: 24px; z-index: 999;
+  background: linear-gradient(135deg, var(--surface2), var(--surface3));
+  border: 1px solid rgba(255,107,43,0.4);
+  border-radius: 14px; padding: 16px 20px;
+  max-width: 300px; box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+  display: none; animation: slideUp 0.4s ease;
+}
+.notif-popup.show { display: flex; gap: 12px; align-items: flex-start; }
+.notif-icon { font-size: 24px; }
+.notif-body { flex: 1; }
+.notif-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+.notif-sub { font-size: 11px; color: var(--muted); line-height: 1.4; }
+.notif-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; }
+
+/* EMPTY */
+.empty {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 80px 20px; text-align: center; gap: 12px;
+}
+.empty-icon { font-size: 52px; }
+.empty-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; }
+.empty-sub { font-size: 13px; color: var(--muted); max-width: 320px; line-height: 1.7; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+@keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:none; } }
+@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .products-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-mark">🎯</div>
+    <div class="logo-text">Win<span>Spy</span> Africa</div>
+  </div>
+  <div class="topbar-mid">
+    <div class="top-badge badge-ai">🤖 IA Intégrée</div>
+    <div class="top-badge badge-live" id="liveStatus">● Prêt</div>
+  </div>
+  <div class="topbar-right">
+    <div class="notif-btn" onclick="toggleNotifPanel()">
+      🔔
+      <div class="notif-dot" id="notifDot" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATION POPUP -->
+<div class="notif-popup" id="notifPopup">
+  <div class="notif-icon">🏆</div>
+  <div class="notif-body">
+    <div class="notif-title" id="notifTitle">Nouveau produit gagnant !</div>
+    <div class="notif-sub" id="notifSub">Un produit avec un score élevé vient d'être détecté.</div>
+  </div>
+  <button class="notif-close" onclick="closeNotif()">✕</button>
+</div>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+
+  <!-- TOKEN -->
+  <div class="token-card">
+    <label>🔑 Facebook Access Token</label>
+    <input type="password" id="fbToken" placeholder="Colle ton token ici..." oninput="onTokenInput(this)">
+    <div class="token-status" id="tokenStatus">
+      <span>⚪</span> <span>Token requis</span>
+    </div>
+  </div>
+
+  <!-- KEYWORD -->
+  <div class="sidebar-block">
+    <div class="section-label">Recherche</div>
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="kwInput" placeholder="crème visage, sac, montre..." />
+    </div>
+  </div>
+
+  <!-- COUNTRIES -->
+  <div class="sidebar-block">
+    <div class="section-label">Pays ciblés</div>
+    <div class="country-grid">
+      <label class="cc on"><input type="checkbox" value="SN" checked>🇸🇳 Sénégal</label>
+      <label class="cc on"><input type="checkbox" value="CI" checked>🇨🇮 Côte d'Iv.</label>
+      <label class="cc on"><input type="checkbox" value="MA" checked>🇲🇦 Maroc</label>
+      <label class="cc on"><input type="checkbox" value="CM" checked>🇨🇲 Cameroun</label>
+      <label class="cc on"><input type="checkbox" value="TN" checked>🇹🇳 Tunisie</label>
+      <label class="cc on"><input type="checkbox" value="DZ" checked>🇩🇿 Algérie</label>
+      <label class="cc on"><input type="checkbox" value="ML" checked>🇲🇱 Mali</label>
+      <label class="cc on"><input type="checkbox" value="BF" checked>🇧🇫 Burkina</label>
+      <label class="cc on"><input type="checkbox" value="FR" checked>🇫🇷 France</label>
+    </div>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="sidebar-block">
+    <div class="section-label">Filtres</div>
+    <span class="flabel">Score IA minimum</span>
+    <select class="fselect" id="minScore">
+      <option value="0">Tous les scores</option>
+      <option value="40" selected>40+ (Recommandé)</option>
+      <option value="60">60+ (Bons produits)</option>
+      <option value="80">80+ (Top gagnants)</option>
+    </select>
+    <span class="flabel">Durée minimum</span>
+    <select class="fselect" id="minDays">
+      <option value="0">Toutes durées</option>
+      <option value="7">7+ jours</option>
+      <option value="14" selected>14+ jours</option>
+      <option value="30">30+ jours 🔥</option>
+    </select>
+    <span class="flabel">Trier par</span>
+    <select class="fselect" id="sortBy">
+      <option value="score">Score IA (meilleur en premier)</option>
+      <option value="days">Jours de diffusion</option>
+      <option value="recent">Plus récent</option>
+    </select>
+  </div>
+
+  <button class="btn-primary" id="searchBtn" onclick="runSearch()">🔍 ANALYSER AVEC L'IA</button>
+  <button class="btn-secondary" onclick="clearAll()">🗑️ Effacer tout</button>
+  <button class="btn-secondary" onclick="exportCSV()" style="margin-top:4px">📥 Exporter CSV</button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- AI NOTICE -->
+  <div class="ai-notice">
+    <div class="ai-notice-icon">🤖</div>
+    <div class="ai-notice-text">
+      <strong>IA Claude intégrée</strong> — Chaque pub est analysée automatiquement : catégorie détectée, score calculé, potentiel estimé et conseil donné. Tu vois uniquement les meilleurs produits gagnants.
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-num" id="sTotal">0</div>
+      <div class="stat-lbl">Pubs analysées</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" id="sWin">0</div>
+      <div class="stat-lbl">Produits gagnants</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" id="sFavs">0</div>
+      <div class="stat-lbl">Favoris</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" id="sAvg">—</div>
+      <div class="stat-lbl">Score IA moyen</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs-row">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('all',this)">🔍 Tous</button>
+      <button class="tab" onclick="switchTab('winners',this)">🏆 Gagnants</button>
+      <button class="tab" onclick="switchTab('favs',this)">❤️ Favoris</button>
+    </div>
+    <div class="result-info" id="resultInfo"></div>
+  </div>
+
+  <div class="err-box" id="errBox"></div>
+
+  <!-- LOADING -->
+  <div class="loading" id="loadingDiv">
+    <div class="spinner"></div>
+    <div class="loading-steps">
+      <div class="loading-step active" id="step1">⏳ Récupération des pubs Facebook...</div>
+      <div class="loading-step" id="step2">🤖 Analyse IA en cours...</div>
+      <div class="loading-step" id="step3">🏆 Sélection des produits gagnants...</div>
+    </div>
+  </div>
+
+  <!-- EMPTY -->
+  <div class="empty" id="emptyDiv">
+    <div class="empty-icon">🎯</div>
+    <div class="empty-title">WinSpy Africa IA</div>
+    <div class="empty-sub">Entre ton token Facebook, choisis tes pays et un mot-clé. L'IA analysera automatiquement les pubs et te montrera uniquement les meilleurs produits gagnants.</div>
+  </div>
+
+  <!-- GRID -->
+  <div class="products-grid" id="grid"></div>
+</div>
+</div>
+
+<script>
+let allAds = [];
+let favs = JSON.parse(localStorage.getItem('wsafrica_favs') || '[]');
+let currentTab = 'all';
+
+// Country chips
+document.querySelectorAll('.cc').forEach(c => {
+  c.addEventListener('click', () => {
+    c.classList.toggle('on');
+    c.querySelector('input').checked = c.classList.contains('on');
+  });
+});
+
+// Enter key
+document.getElementById('kwInput').addEventListener('keydown', e => {
+  if(e.key === 'Enter') runSearch();
+});
+
+function onTokenInput(el) {
+  const v = el.value.trim();
+  const s = document.getElementById('tokenStatus');
+  if(v.length > 20) {
+    s.innerHTML = '<span style="color:var(--green)">🟢</span> <span>Token actif</span>';
+  } else {
+    s.innerHTML = '<span>⚪</span> <span>Token requis</span>';
+  }
+}
+
+function getCountries() {
+  return [...document.querySelectorAll('.cc input:checked')].map(i => i.value);
+}
+
+function daysRunning(d) {
+  if(!d) return 0;
+  return Math.floor((Date.now() - new Date(d)) / 86400000);
+}
+
+function baseScore(days, spend) {
+  let s = days * 2.5;
+  if(spend?.upper_bound) s += parseInt(spend.upper_bound) / 8;
+  return Math.min(Math.round(s), 95);
+}
+
+function getWinLevel(days, score) {
+  if(days >= 60 || score >= 80) return 'mega';
+  if(days >= 30 || score >= 60) return 'hot';
+  if(days >= 14 || score >= 40) return 'trending';
+  return '';
+}
+
+// AI ANALYSIS via Claude API
+async function analyzeWithAI(ad) {
+  const text = [
+    ad.ad_creative_bodies?.[0],
+    ad.ad_creative_link_titles?.[0],
+    ad.ad_creative_link_descriptions?.[0]
+  ].filter(Boolean).join(' ');
+
+  if(!text || text.length < 10) return null;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `Tu es un expert en dropshipping et e-commerce en Afrique francophone. Analyse les publicités Facebook et réponds UNIQUEMENT en JSON valide sans balises markdown.`,
+        messages: [{
+          role: 'user',
+          content: `Analyse cette publicité Facebook pour le dropshipping en Afrique francophone.
+Page: ${ad.page_name}
+Texte: ${text}
+Jours de diffusion: ${ad.days}
+Dépenses estimées: ${ad.spend ? `$${ad.spend.lower_bound}-$${ad.spend.upper_bound}` : 'inconnu'}
+
+Réponds UNIQUEMENT avec ce JSON (pas de markdown, pas de backticks):
+{
+  "category": "catégorie du produit (Beauté/Mode/Santé/Tech/Maison/Sport/Alimentation/Autre)",
+  "score_boost": nombre entre -10 et +20,
+  "analysis": "analyse courte en 1-2 phrases sur le potentiel de ce produit en Afrique",
+  "revenue_potential": "Faible/Moyen/Élevé/Très élevé",
+  "recommendation": "Tester/Prometteuse/Gagnante/Éviter"
+}`
+        }]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content?.[0]?.text || '';
+    const clean = raw.replace(/```json|```/g, '').trim();
+    return JSON.parse(clean);
+  } catch(e) {
+    return null;
+  }
+}
+
+async function runSearch() {
+  const token = document.getElementById('fbToken').value.trim();
+  const kw = document.getElementById('kwInput').value.trim();
+  const countries = getCountries();
+  const minDays = parseInt(document.getElementById('minDays').value);
+  const minScore = parseInt(document.getElementById('minScore').value);
+
+  if(!token) return showErr('⚠️ Colle ton Access Token Facebook.');
+  if(!kw) return showErr('⚠️ Entre un mot-clé de recherche.');
+  if(!countries.length) return showErr('⚠️ Sélectionne au moins un pays.');
+
+  hideErr();
+  showLoading(true);
+  document.getElementById('emptyDiv').style.display = 'none';
+  document.getElementById('grid').innerHTML = '';
+  document.getElementById('resultInfo').textContent = '';
+
+  const btn = document.getElementById('searchBtn');
+  btn.disabled = true;
+  setStep(1);
+
+  // Fetch FB ads
+  const params = new URLSearchParams({
+    search_terms: kw,
+    ad_reached_countries: JSON.stringify(countries),
+    ad_active_status: 'ACTIVE',
+    fields: 'page_name,ad_snapshot_url,ad_creative_bodies,ad_creative_link_titles,ad_creative_link_descriptions,ad_delivery_start_time,spend,impressions,publisher_platforms',
+    limit: 25,
+    access_token: token
+  });
+
+  let rawAds = [];
+  try {
+    const res = await fetch(`https://graph.facebook.com/v19.0/ads_archive?${params}`);
+    const data = await res.json();
+    if(data.error) {
+      showErr(`❌ Erreur Facebook API: ${data.error.message}`);
+      showLoading(false); btn.disabled = false;
+      document.getElementById('emptyDiv').style.display = 'flex';
+      return;
+    }
+    rawAds = (data.data || []).map(ad => ({
+      ...ad,
+      days: daysRunning(ad.ad_delivery_start_time),
+      score: baseScore(daysRunning(ad.ad_delivery_start_time), ad.spend)
+    })).filter(a => a.days >= minDays);
+  } catch(e) {
+    showErr(`❌ Erreur réseau: ${e.message}`);
+    showLoading(false); btn.disabled = false;
+    document.getElementById('emptyDiv').style.display = 'flex';
+    return;
+  }
+
+  setStep(2);
+  document.getElementById('liveStatus').textContent = '🤖 Analyse IA...';
+
+  // AI analysis for each ad
+  const analysed = [];
+  for(let i = 0; i < rawAds.length; i++) {
+    const ad = rawAds[i];
+    const ai = await analyzeWithAI(ad);
+    const finalScore = Math.min(100, ad.score + (ai?.score_boost || 0));
+    analysed.push({ ...ad, ai, score: finalScore });
+    // Render incrementally
+    if(analysed.length === 1) {
+      showLoading(false);
+      setStep(3);
+    }
+    if(finalScore >= minScore) {
+      renderCard(ad.id || i, { ...ad, ai, score: finalScore });
+    }
+  }
+
+  allAds = analysed.filter(a => a.score >= minScore);
+
+  // Sort
+  const sort = document.getElementById('sortBy').value;
+  if(sort === 'days') allAds.sort((a,b) => b.days - a.days);
+  else if(sort === 'score') allAds.sort((a,b) => b.score - a.score);
+  else allAds.sort((a,b) => new Date(b.ad_delivery_start_time || 0) - new Date(a.ad_delivery_start_time || 0));
+
+  updateStats(allAds);
+  document.getElementById('liveStatus').textContent = '● Analyse terminée';
+  document.getElementById('resultInfo').textContent = `${allAds.length} résultat${allAds.length>1?'s':''}`;
+  showLoading(false);
+  btn.disabled = false;
+
+  if(allAds.length === 0) {
+    document.getElementById('emptyDiv').style.display = 'flex';
+    document.getElementById('emptyDiv').innerHTML = `
+      <div class="empty-icon">🔎</div>
+      <div class="empty-title">Aucun produit gagnant trouvé</div>
+      <div class="empty-sub">Essaie d'autres mots-clés ou réduis le score minimum.</div>
+    `;
+  }
+
+  // Notify if high score product found
+  const top = allAds.find(a => a.score >= 80);
+  if(top) showNotif(`🏆 ${top.page_name}`, `Score IA: ${top.score}/100 — Potentiel: ${top.ai?.revenue_potential || 'Élevé'}`);
+}
+
+function renderCard(id, ad) {
+  const grid = document.getElementById('grid');
+  const existing = document.getElementById(`card-${id}`);
+  if(existing) existing.remove();
+
+  const isFav = favs.includes(ad.ad_snapshot_url);
+  const level = getWinLevel(ad.days, ad.score);
+  const scoreColor = ad.score >= 80 ? 'var(--gold)' : ad.score >= 60 ? 'var(--orange)' : 'var(--green)';
+  const badgeLabels = { mega:'🥇 MEGA WIN', hot:'🔥 HOT PRODUCT', trending:'📈 TRENDING' };
+  const categoryIcons = {
+    'Beauté':'💄','Mode':'👗','Santé':'💊','Tech':'📱','Maison':'🏠','Sport':'⚽','Alimentation':'🍽️','Autre':'📦'
+  };
+  const cat = ad.ai?.category || 'Autre';
+
+  const card = document.createElement('div');
+  card.className = `pcard${level==='mega'?' mega-win':level==='hot'?' hot':''}`;
+  card.id = `card-${id}`;
+  card.style.animationDelay = `${(document.querySelectorAll('.pcard').length * 0.05)}s`;
+
+  card.innerHTML = `
+    ${level ? `<div class="win-badge ${level}">${badgeLabels[level]}</div>` : ''}
+    <div class="card-visual">
+      <div class="card-visual-bg">
+        <div class="cv-icon">${categoryIcons[cat] || '📦'}</div>
+        <div class="cv-label">${ad.days} jours de diffusion</div>
+      </div>
+      <button class="card-fav ${isFav?'on':''}" onclick="toggleFav('${ad.ad_snapshot_url}',this)">
+        ${isFav?'❤️':'🤍'}
+      </button>
+      ${ad.ad_snapshot_url ? `<button class="btn-view" onclick="window.open('${ad.ad_snapshot_url}','_blank')">👁️ Voir la pub</button>` : ''}
+    </div>
+    <div class="score-bar-wrap">
+      <div class="score-bar-bg">
+        <div class="score-bar-fill" style="width:${ad.score}%;background:linear-gradient(90deg,${scoreColor},${scoreColor}88)"></div>
+      </div>
+      <div class="score-num" style="color:${scoreColor}">${ad.score}</div>
+    </div>
+    <div class="card-body">
+      <div class="card-page">${ad.page_name || 'Page inconnue'}</div>
+      <div class="card-category">${categoryIcons[cat]||'📦'} ${cat}</div>
+      <div class="ai-analysis">
+        <div class="ai-analysis-header">🤖 Analyse IA</div>
+        ${ad.ai 
+          ? `<div class="ai-analysis-text">${ad.ai.analysis}</div>`
+          : `<div class="ai-loading-text">⏳ Analyse en cours...</div>`
+        }
+      </div>
+      <div class="meta-tags">
+        <div class="mtag ${ad.days>=30?'orange':ad.days>=14?'green':''}">📅 ${ad.days}j</div>
+        ${ad.spend ? `<div class="mtag">💰 $${ad.spend.lower_bound}–$${ad.spend.upper_bound}</div>` : ''}
+        ${ad.ai?.revenue_potential ? `<div class="mtag gold">💎 ${ad.ai.revenue_potential}</div>` : ''}
+        ${ad.ai?.recommendation ? `<div class="mtag ${ad.ai.recommendation==='Gagnante'?'gold':ad.ai.recommendation==='Prometteuse'?'green':''}">${ad.ai.recommendation}</div>` : ''}
+      </div>
+      <div class="card-footer">
+        <div class="platform-row">
+          ${(ad.publisher_platforms||[]).includes('facebook') ? '<div class="plat-icon">📘</div>' : ''}
+          ${(ad.publisher_platforms||[]).includes('instagram') ? '<div class="plat-icon">📸</div>' : ''}
+          ${!(ad.publisher_platforms||[]).length ? '<div class="plat-icon">📱</div>' : ''}
+        </div>
+        ${ad.ai ? `<div class="revenue-est">Potentiel: <strong>${ad.ai.revenue_potential||'—'}</strong></div>` : ''}
+      </div>
+    </div>
+  `;
+  grid.appendChild(card);
+}
+
+function toggleFav(url, btn) {
+  const i = favs.indexOf(url);
+  if(i === -1) { favs.push(url); btn.textContent='❤️'; btn.classList.add('on'); }
+  else { favs.splice(i,1); btn.textContent='🤍'; btn.classList.remove('on'); }
+  localStorage.setItem('wsafrica_favs', JSON.stringify(favs));
+  document.getElementById('sFavs').textContent = favs.length;
+}
+
+function updateStats(ads) {
+  document.getElementById('sTotal').textContent = ads.length;
+  document.getElementById('sWin').textContent = ads.filter(a=>a.score>=60).length;
+  document.getElementById('sFavs').textContent = favs.length;
+  const avg = ads.length ? Math.round(ads.reduce((s,a)=>s+a.score,0)/ads.length) : 0;
+  document.getElementById('sAvg').textContent = avg || '—';
+}
+
+function switchTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('grid').innerHTML = '';
+  const list = tab==='all' ? allAds
+    : tab==='winners' ? allAds.filter(a=>a.score>=60)
+    : allAds.filter(a=>favs.includes(a.ad_snapshot_url));
+  list.forEach((ad, i) => renderCard(i, ad));
+  document.getElementById('resultInfo').textContent = `${list.length} résultat${list.length>1?'s':''}`;
+  if(!list.length) document.getElementById('emptyDiv').style.display = 'flex';
+  else document.getElementById('emptyDiv').style.display = 'none';
+}
+
+function showNotif(title, sub) {
+  document.getElementById('notifTitle').textContent = title;
+  document.getElementById('notifSub').textContent = sub;
+  document.getElementById('notifPopup').classList.add('show');
+  document.getElementById('notifDot').style.display = 'block';
+  setTimeout(closeNotif, 6000);
+}
+function closeNotif() { document.getElementById('notifPopup').classList.remove('show'); }
+function toggleNotifPanel() { document.getElementById('notifDot').style.display='none'; }
+
+function setStep(n) {
+  [1,2,3].forEach(i => {
+    const el = document.getElementById(`step${i}`);
+    el.className = 'loading-step' + (i<n?' done':i===n?' active':'');
+  });
+}
+function showLoading(v) { document.getElementById('loadingDiv').classList.toggle('show', v); }
+function showErr(m) { const b=document.getElementById('errBox'); b.textContent=m; b.classList.add('show'); }
+function hideErr() { document.getElementById('errBox').classList.remove('show'); }
+
+function clearAll() {
+  allAds = [];
+  document.getElementById('grid').innerHTML = '';
+  document.getElementById('emptyDiv').style.display = 'flex';
+  document.getElementById('emptyDiv').innerHTML = `
+    <div class="empty-icon">🎯</div>
+    <div class="empty-title">WinSpy Africa IA</div>
+    <div class="empty-sub">Entre ton token Facebook, choisis tes pays et un mot-clé. L'IA analysera automatiquement chaque pub.</div>
+  `;
+  document.getElementById('resultInfo').textContent = '';
+  ['sTotal','sWin','sAvg'].forEach(id => document.getElementById(id).textContent = id==='sAvg'?'—':'0');
+  hideErr();
+}
+
+function exportCSV() {
+  if(!allAds.length) return alert('Aucune donnée à exporter.');
+  const rows = [['Page','Catégorie','Score IA','Jours','Dépenses','Potentiel','Recommandation','Lien']];
+  allAds.forEach(a => rows.push([
+    a.page_name, a.ai?.category||'', a.score, a.days,
+    a.spend ? `$${a.spend.lower_bound}-$${a.spend.upper_bound}` : '',
+    a.ai?.revenue_potential||'', a.ai?.recommendation||'', a.ad_snapshot_url||''
+  ]));
+  const csv = rows.map(r => r.map(c => `"${(c||'').toString().replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+  a.download = 'winspy-africa-resultats.csv';
+  a.click();
+}
+</script>
+</body>
+</html>
